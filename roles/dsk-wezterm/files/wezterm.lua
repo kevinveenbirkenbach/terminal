@@ -8,7 +8,7 @@ config.color_scheme = 'Tokyo Night'
 config.use_fancy_tab_bar = true
 -- Independent of the login shell, which user-workstation resets to /bin/bash on every deploy; no -l, like GNOME Terminal
 config.default_prog = { '/usr/bin/zsh' }
--- Tabs live in a background mux server: closing a window detaches them instead of ending them, and only a fresh server (after a reboot) runs mux-startup to restore the saved session
+-- Tabs live in a background mux server: closing a window detaches them instead of ending them, and only a fresh server (after a reboot, crash or kill) runs mux-startup to restore the saved session
 config.unix_domains = { { name = 'unix' } }
 config.default_domain = 'unix'
 
@@ -76,8 +76,9 @@ wezterm.on('opacity-increase', function(window) change_opacity(window, 0.05) end
 wezterm.on('opacity-decrease', function(window) change_opacity(window, -0.05) end)
 
 local session_file = wezterm.config_dir .. '/session'
+local saved_session
 
-wezterm.on('session-save', function(window)
+wezterm.on('update-status', function()
   local lines = {}
   for index, mux_window in ipairs(wezterm.mux.all_windows()) do
     for _, tab in ipairs(mux_window:tabs()) do
@@ -87,10 +88,15 @@ wezterm.on('session-save', function(window)
       end
     end
   end
+  local session = table.concat(lines)
+  -- Never write an empty list: a single tick without any known folder would wipe the tabs saved for the next reboot
+  if session == '' or session == saved_session then
+    return
+  end
   local file = io.open(session_file, 'w')
-  file:write(table.concat(lines))
+  file:write(session)
   file:close()
-  notify(window, 'Session saved: ' .. #lines .. ' tabs')
+  saved_session = session
 end)
 
 wezterm.on('mux-startup', function()
@@ -146,7 +152,6 @@ config.keys = {
 
   { key = 'B', mods = 'CTRL|SHIFT', action = wezterm.action.EmitEvent 'bookmark-add' },
   { key = 'O', mods = 'CTRL|SHIFT', action = wezterm.action.EmitEvent 'bookmark-open' },
-  { key = 'S', mods = 'CTRL|SHIFT', action = wezterm.action.EmitEvent 'session-save' },
 
   { key = 'UpArrow',   mods = 'ALT|SHIFT', action = wezterm.action.EmitEvent 'opacity-increase' },
   { key = 'DownArrow', mods = 'ALT|SHIFT', action = wezterm.action.EmitEvent 'opacity-decrease' },

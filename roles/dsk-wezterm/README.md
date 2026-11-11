@@ -12,7 +12,7 @@ WezTerm always starts `/usr/bin/zsh` as a non-login shell, like GNOME Terminal d
 
 Tabs run in WezTerm's own mux server (the `unix` domain), which keeps running in the background. Closing a window detaches its tabs instead of ending them: running programs keep going, and the next WezTerm start, from the launcher or a shell, shows them again. All windows share that one domain, so closing one window detaches every window; the next start brings all of them back. `Ctrl+Shift+W` or `exit` ends a tab for good.
 
-A reboot ends the server and its tabs. `Ctrl+Shift+S` saves every open tab, its folder and name but not the program running in it, to `~/.config/wezterm/session`. When the server starts fresh, it reopens exactly those tabs instead of a single new one. Delete the file to start with one empty tab again. The role does not manage that file, so deploys keep it.
+A reboot ends the server and its tabs. Whenever the open tabs change, WezTerm saves each one, its folder and name but not the program running in it, to `~/.config/wezterm/session`. When the server starts fresh, after a reboot, a crash or a kill, it reopens exactly those tabs instead of a single new one. Delete the file while no WezTerm window is open to start with one empty tab next time. The role does not manage that file, so deploys keep it.
 
 ## Bookmarks
 
