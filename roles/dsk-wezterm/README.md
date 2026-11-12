@@ -8,6 +8,10 @@ Custom Infinito.Nexus role (core 17.0.0 or later): installs [WezTerm](https://gi
 
 WezTerm always starts `/usr/bin/zsh` as a non-login shell, like GNOME Terminal does, whatever login shell `/etc/passwd` holds. WezTerm runs through XWayland, so GNOME draws its normal title bar. GNOME gives Wayland clients no frame, so under Wayland WezTerm paints a second bar of its own above the tabs that also pushes the window below the panel.
 
+## Renderer
+
+At every start WezTerm picks its renderer from the GPUs the host offers, so one config fits every machine and architecture. A hardware Vulkan GPU switches it to WebGpu: the integrated one first, which keeps a hybrid laptop's discrete GPU asleep, else a discrete one. Without hardware Vulkan, such as in a VM or with only a software rasterizer, it keeps its OpenGL default. On a hybrid Intel and NVIDIA laptop the OpenGL window under XWayland froze repeatedly while the background mux server kept answering; WebGpu is the cure under test there.
+
 ## Background Tabs and Reboot
 
 Tabs run in WezTerm's own mux server (the `unix` domain), which keeps running in the background. Closing a window detaches its tabs instead of ending them: running programs keep going, and the next WezTerm start, from the launcher or a shell, shows them again. All windows share that one domain, so closing one window detaches every window; the next start brings all of them back. `Ctrl+Shift+W` or `exit` ends a tab for good.

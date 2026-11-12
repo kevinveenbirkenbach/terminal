@@ -12,6 +12,28 @@ config.default_prog = { '/usr/bin/zsh' }
 config.unix_domains = { { name = 'unix' } }
 config.default_domain = 'unix'
 
+local function vulkan_gpu()
+  if not wezterm.gui then
+    return nil
+  end
+  local discrete
+  for _, gpu in ipairs(wezterm.gui.enumerate_gpus()) do
+    if gpu.backend == 'Vulkan' and gpu.device_type == 'IntegratedGpu' then
+      return gpu
+    end
+    if gpu.backend == 'Vulkan' and gpu.device_type == 'DiscreteGpu' and not discrete then
+      discrete = gpu
+    end
+  end
+  return discrete
+end
+
+local gpu = vulkan_gpu()
+if gpu then
+  config.front_end = 'WebGpu'
+  config.webgpu_preferred_adapter = gpu
+end
+
 -- toast_notification showed no GNOME banner on this desktop, so confirmations go to the tab bar
 local function notify(window, message)
   window:set_right_status(message)
