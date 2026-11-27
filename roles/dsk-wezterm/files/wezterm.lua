@@ -8,9 +8,6 @@ config.color_scheme = 'Tokyo Night'
 config.use_fancy_tab_bar = true
 -- Independent of the login shell, which user-workstation resets to /bin/bash on every deploy; no -l, like GNOME Terminal
 config.default_prog = { '/usr/bin/zsh' }
--- Tabs live in a background mux server: closing a window detaches them instead of ending them, and only a fresh server (after a reboot, crash or kill) runs mux-startup to restore the saved session
-config.unix_domains = { { name = 'unix' } }
-config.default_domain = 'unix'
 
 local function vulkan_gpu()
   if not wezterm.gui then
@@ -121,7 +118,11 @@ wezterm.on('update-status', function()
   saved_session = session
 end)
 
-wezterm.on('mux-startup', function()
+wezterm.on('gui-startup', function(cmd)
+  if cmd and cmd.args and table.concat(cmd.args, '\0') ~= table.concat(config.default_prog, '\0') then
+    wezterm.mux.spawn_window(cmd)
+    return
+  end
   local file = io.open(session_file, 'r')
   if not file then
     return

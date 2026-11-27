@@ -10,13 +10,13 @@ WezTerm always starts `/usr/bin/zsh` as a non-login shell, like GNOME Terminal d
 
 ## Renderer
 
-At every start WezTerm picks its renderer from the GPUs the host offers, so one config fits every machine and architecture. A hardware Vulkan GPU switches it to WebGpu: the integrated one first, which keeps a hybrid laptop's discrete GPU asleep, else a discrete one. Without hardware Vulkan, such as in a VM or with only a software rasterizer, it keeps its OpenGL default. On a hybrid Intel and NVIDIA laptop the OpenGL window under XWayland froze repeatedly while the background mux server kept answering; WebGpu is the cure under test there.
+At every start WezTerm picks its renderer from the GPUs the host offers, so one config fits every machine and architecture. A hardware Vulkan GPU switches it to WebGpu: the integrated one first, which keeps a hybrid laptop's discrete GPU asleep, else a discrete one. Without hardware Vulkan, such as in a VM or with only a software rasterizer, it keeps its OpenGL default.
 
-## Background Tabs and Reboot
+## Session
 
-Tabs run in WezTerm's own mux server (the `unix` domain), which keeps running in the background. Closing a window detaches its tabs instead of ending them: running programs keep going, and the next WezTerm start, from the launcher or a shell, shows them again. All windows share that one domain, so closing one window detaches every window; the next start brings all of them back. `Ctrl+Shift+W` or `exit` ends a tab for good.
+Whenever the open tabs change, WezTerm saves each one, its folder and name but not the program running in it, to `~/.config/wezterm/session`. The next start, after closing the window, a crash or a reboot, reopens exactly those tabs instead of a single new one; `wezterm start -- <program>` opens only that program. Delete the file while no WezTerm window is open to start with one empty tab next time. The role does not manage that file, so deploys keep it.
 
-A reboot ends the server and its tabs. Whenever the open tabs change, WezTerm saves each one, its folder and name but not the program running in it, to `~/.config/wezterm/session`. When the server starts fresh, after a reboot, a crash or a kill, it reopens exactly those tabs instead of a single new one. Delete the file while no WezTerm window is open to start with one empty tab next time. The role does not manage that file, so deploys keep it.
+Tabs live in the window process, not in WezTerm's background mux server (the `unix` domain): through that server every key and screen line took a socket round trip, which lagged under host load, and the GUI client panicked (`no such window!?`) when it reattached after a dropped connection, a bug still present upstream.
 
 ## Bookmarks
 

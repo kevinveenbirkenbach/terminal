@@ -39,9 +39,9 @@ Bookmarks live in ~/.config/wezterm/bookmarks, one path per line.
 
 ## Session
 
-Closing the window keeps every tab running in the background; the next start
-shows them again. WezTerm saves the open tabs whenever they change, so after a
-reboot it reopens the tabs that were open last.
+WezTerm saves the open tabs whenever they change. The next start, after closing
+the window, a crash or a reboot, reopens them with their folder and name; the
+programs that ran in them do not come back.
 
 ## Window
 
