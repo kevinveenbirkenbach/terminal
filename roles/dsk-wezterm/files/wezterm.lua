@@ -5,7 +5,9 @@ local config = wezterm.config_builder()
 config.enable_wayland = false
 config.window_background_opacity = 0.85
 config.color_scheme = 'Tokyo Night'
-config.use_fancy_tab_bar = true
+config.use_fancy_tab_bar = false
+config.tab_max_width = 64
+config.enable_scroll_bar = true
 -- Independent of the login shell, which user-workstation resets to /bin/bash on every deploy; no -l, like GNOME Terminal
 config.default_prog = { '/usr/bin/zsh' }
 
@@ -31,10 +33,93 @@ if gpu then
   config.webgpu_preferred_adapter = gpu
 end
 
--- toast_notification showed no GNOME banner on this desktop, so confirmations go to the tab bar
-local function notify(window, message)
-  window:set_right_status(message)
-  wezterm.time.call_after(3, function() window:set_right_status('') end)
+local notice, notice_until = nil, 0
+
+local function notify(message)
+  notice = message
+  notice_until = os.time() + 3
+end
+
+local function first_line(path)
+  local file = io.open(path, 'r')
+  if not file then
+    return nil
+  end
+  local line = file:read('l')
+  file:close()
+  return line
+end
+
+local git_cache = {}
+
+local function git_info(path)
+  local cached = git_cache[path]
+  if cached and cached.expires > os.time() then
+    return cached.repo, cached.branch
+  end
+  local repo, branch
+  local dir = path
+  while dir and dir ~= '' do
+    local head = first_line(dir .. '/.git/HEAD')
+    if head then
+      repo = dir:match('([^/]+)$')
+    else
+      local linked = (first_line(dir .. '/.git') or ''):match('^gitdir: (.+)$')
+      if linked then
+        if not linked:match('^/') then
+          linked = dir .. '/' .. linked
+        end
+        head = first_line(linked .. '/HEAD')
+        repo = linked:match('([^/]+)/%.git/worktrees/') or dir:match('([^/]+)$')
+      end
+    end
+    if head then
+      branch = head:match('^ref: refs/heads/(.+)$') or head:sub(1, 7)
+      break
+    end
+    dir = dir:match('^(.*)/[^/]*$')
+  end
+  git_cache[path] = { repo = repo, branch = branch, expires = os.time() + 5 }
+  return repo, branch
+end
+
+local function short_path(path)
+  if path == wezterm.home_dir then
+    return '~'
+  end
+  return (path:gsub('^' .. wezterm.home_dir:gsub('%p', '%%%0'), '~'))
+end
+
+wezterm.on('format-tab-title', function(tab, tabs, panes, cfg, hover, max_width)
+  local title = tab.tab_title
+  if not title or title == '' then
+    local cwd = tab.active_pane.current_working_dir
+    local repo, branch
+    if cwd then
+      repo, branch = git_info(cwd.file_path)
+    end
+    if repo then
+      title = repo .. ':' .. branch
+    elseif cwd then
+      title = short_path(cwd.file_path):match('([^/]+)$')
+    else
+      title = tab.active_pane.title
+    end
+  end
+  local unseen = ''
+  for _, pane in ipairs(tab.panes) do
+    if pane.has_unseen_output then
+      unseen = '● '
+    end
+  end
+  return wezterm.truncate_right(' ' .. (tab.tab_index + 1) .. ': ' .. unseen .. title .. ' ', max_width)
+end)
+
+local function status_text()
+  if notice and os.time() < notice_until then
+    return notice
+  end
+  return ''
 end
 
 local bookmarks_file = wezterm.config_dir .. '/bookmarks'
@@ -61,14 +146,14 @@ wezterm.on('bookmark-add', function(window, pane)
   local path = cwd.file_path
   for _, bookmark in ipairs(read_bookmarks()) do
     if bookmark.label == path then
-      notify(window, 'Bookmark already exists: ' .. path)
+      notify('Bookmark already exists: ' .. path)
       return
     end
   end
   local file = io.open(bookmarks_file, 'a')
   file:write(path .. '\n')
   file:close()
-  notify(window, 'Bookmark saved: ' .. path)
+  notify('Bookmark saved: ' .. path)
 end)
 
 wezterm.on('bookmark-open', function(window, pane)
@@ -97,7 +182,7 @@ wezterm.on('opacity-decrease', function(window) change_opacity(window, -0.05) en
 local session_file = wezterm.config_dir .. '/session'
 local saved_session
 
-wezterm.on('update-status', function()
+local function save_session()
   local lines = {}
   for index, mux_window in ipairs(wezterm.mux.all_windows()) do
     for _, tab in ipairs(mux_window:tabs()) do
@@ -116,6 +201,11 @@ wezterm.on('update-status', function()
   file:write(session)
   file:close()
   saved_session = session
+end
+
+wezterm.on('update-status', function(window)
+  save_session()
+  window:set_right_status(status_text())
 end)
 
 wezterm.on('gui-startup', function(cmd)
@@ -158,6 +248,7 @@ config.keys = {
   { key = 'DownArrow',  mods = 'ALT', action = wezterm.action.ActivatePaneDirection 'Down' },
 
   { key = 'T', mods = 'CTRL|SHIFT', action = wezterm.action.SpawnTab 'CurrentPaneDomain' },
+  { key = 'w', mods = 'CTRL', action = wezterm.action.CloseCurrentTab { confirm = true } },
   { key = 'PageUp',   mods = 'CTRL', action = wezterm.action.ActivateTabRelative(-1) },
   { key = 'PageDown', mods = 'CTRL', action = wezterm.action.ActivateTabRelative(1) },
   { key = 'LeftArrow',  mods = 'ALT|SHIFT', action = wezterm.action.MoveTabRelative(-1) },

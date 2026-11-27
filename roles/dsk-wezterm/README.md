@@ -8,6 +8,8 @@ Custom Infinito.Nexus role (core 17.0.0 or later): installs [WezTerm](https://gi
 
 WezTerm always starts `/usr/bin/zsh` as a non-login shell, like GNOME Terminal does, whatever login shell `/etc/passwd` holds. WezTerm runs through XWayland, so GNOME draws its normal title bar. GNOME gives Wayland clients no frame, so under Wayland WezTerm paints a second bar of its own above the tabs that also pushes the window below the panel.
 
+The tab bar is WezTerm's plain one: when the titles do not fit, it splits the whole width evenly across all tabs, while the fancy bar caps each tab at the width per tab minus one and a half cells and leaves a third of the bar empty with many tabs. A tab grows to at most 64 cells.
+
 ## Renderer
 
 At every start WezTerm picks its renderer from the GPUs the host offers, so one config fits every machine and architecture. A hardware Vulkan GPU switches it to WebGpu: the integrated one first, which keeps a hybrid laptop's discrete GPU asleep, else a discrete one. Without hardware Vulkan, such as in a VM or with only a software rasterizer, it keeps its OpenGL default.

@@ -17,7 +17,12 @@ Press q to close this help.
 | Ctrl+PageUp / PageDown    | Previous / next tab                      |
 | Alt+Shift+Left / Right    | Move the current tab left / right        |
 | Ctrl+Shift+R              | Rename the current tab                   |
-| Ctrl+Shift+W              | Close and end the current tab            |
+| Ctrl+W / Ctrl+Shift+W     | Close and end the current tab            |
+
+A tab shows repository:branch inside a git
+folder, else the folder name; a name set with Ctrl+Shift+R wins. A dot (●)
+marks a tab with output you have not looked at yet. The scroll bar on the right
+moves through the scrollback.
 
 ## Panes
 
