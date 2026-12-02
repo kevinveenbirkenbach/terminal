@@ -11,28 +11,6 @@ config.enable_scroll_bar = true
 -- Independent of the login shell, which user-workstation resets to /bin/bash on every deploy; no -l, like GNOME Terminal
 config.default_prog = { '/usr/bin/zsh' }
 
-local function vulkan_gpu()
-  if not wezterm.gui then
-    return nil
-  end
-  local discrete
-  for _, gpu in ipairs(wezterm.gui.enumerate_gpus()) do
-    if gpu.backend == 'Vulkan' and gpu.device_type == 'IntegratedGpu' then
-      return gpu
-    end
-    if gpu.backend == 'Vulkan' and gpu.device_type == 'DiscreteGpu' and not discrete then
-      discrete = gpu
-    end
-  end
-  return discrete
-end
-
-local gpu = vulkan_gpu()
-if gpu then
-  config.front_end = 'WebGpu'
-  config.webgpu_preferred_adapter = gpu
-end
-
 local notice, notice_until = nil, 0
 
 local function notify(message)
@@ -101,11 +79,12 @@ wezterm.on('format-tab-title', function(tab, tabs, panes, cfg, hover, max_width)
     if repo then
       title = repo .. ':' .. branch
     elseif cwd then
-      title = short_path(cwd.file_path):match('([^/]+)$')
+      title = short_path(cwd.file_path):match('([^/]+)$') or short_path(cwd.file_path)
     else
       title = tab.active_pane.title
     end
   end
+  title = title or ''
   local unseen = ''
   for _, pane in ipairs(tab.panes) do
     if pane.has_unseen_output then

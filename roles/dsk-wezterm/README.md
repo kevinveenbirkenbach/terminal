@@ -12,7 +12,7 @@ The tab bar is WezTerm's plain one: when the titles do not fit, it splits the wh
 
 ## Renderer
 
-At every start WezTerm picks its renderer from the GPUs the host offers, so one config fits every machine and architecture. A hardware Vulkan GPU switches it to WebGpu: the integrated one first, which keeps a hybrid laptop's discrete GPU asleep, else a discrete one. Without hardware Vulkan, such as in a VM or with only a software rasterizer, it keeps its OpenGL default.
+WezTerm keeps its OpenGL default. With the WebGpu renderer on Vulkan, WezTerm on msi-stealth-gs66 used half a CPU core around the clock and gained memory maps until it hit the kernel limit of 1048576 after four days; from then on every allocation failed and the window froze.
 
 ## Session
 
